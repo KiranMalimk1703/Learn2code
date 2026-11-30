@@ -1,6 +1,6 @@
 /**
- * CodeStart / Learn2code — Enhanced Auth Logic
- * Integrates with Firebase Auth & CodeStart Dual-Mode Social Engine
+ * CodeStart — Enhanced Auth Logic
+ * Firebase Auth with full signup fields + local fallback
  */
 
 let isLogin = true;
@@ -10,9 +10,15 @@ const authForm = document.getElementById("authForm");
 const title = document.getElementById("formTitle");
 const subtitle = document.getElementById("formSubtitle");
 const emailGroup = document.getElementById("emailGroup");
+const fullnameGroup = document.getElementById("fullnameGroup");
+const extraFieldsGroup = document.getElementById("extraFieldsGroup");
 const emailInput = document.getElementById("email");
+const fullnameInput = document.getElementById("fullname");
 const usernameInput = document.getElementById("username");
 const passwordInput = document.getElementById("password");
+const ageInput = document.getElementById("age");
+const levelSelect = document.getElementById("level");
+const languageSelect = document.getElementById("preferredLanguage");
 const submitBtn = document.getElementById("submitBtn");
 const toggleQuestion = document.getElementById("toggleQuestion");
 const toggleAction = document.getElementById("toggleAction");
@@ -21,12 +27,20 @@ const strengthWrap = document.getElementById("passwordStrengthWrap");
 const strengthFill = document.getElementById("passwordStrengthFill");
 const strengthText = document.getElementById("passwordStrengthText");
 const rememberMeCheckbox = document.getElementById("rememberMeCheckbox");
+const forgotPasswordLink = document.getElementById("forgotPasswordLink");
 
 // ── Remember Me Pre-fill ──
 document.addEventListener("DOMContentLoaded", () => {
   const remembered = localStorage.getItem("codestart_remembered_user");
   if (remembered && usernameInput) {
     usernameInput.value = remembered;
+  }
+
+  // If already logged in, redirect to dashboard
+  const currentUser = localStorage.getItem("currentUser");
+  if (currentUser) {
+    window.location.href = "dashboard.html";
+    return;
   }
 });
 
@@ -64,25 +78,62 @@ if (passwordInput) {
   passwordInput.addEventListener("input", () => {
     if (isLogin) return;
     const strength = evaluatePasswordStrength(passwordInput.value);
-    strengthFill.style.width = strength.pct + "%";
-    strengthFill.style.backgroundColor = strength.color;
-    strengthText.textContent = strength.text;
-    strengthText.style.color = strength.color;
+    if (strengthFill) {
+      strengthFill.style.width = strength.pct + "%";
+      strengthFill.style.backgroundColor = strength.color;
+    }
+    if (strengthText) {
+      strengthText.textContent = strength.text;
+      strengthText.style.color = strength.color;
+    }
+  });
+}
+
+// ── Forgot Password ──
+if (forgotPasswordLink) {
+  forgotPasswordLink.addEventListener("click", async (e) => {
+    e.preventDefault();
+    const emailVal = usernameInput.value.trim();
+    if (!emailVal.includes("@")) {
+      showToast("Please enter your email address in the username field first.", "warning");
+      usernameInput.focus();
+      return;
+    }
+
+    try {
+      if (window.CodeStart && window.CodeStart.isLiveCloud) {
+        await window.CodeStart.resetPassword(emailVal);
+        showToast("Password reset email sent! Check your inbox.", "success");
+      } else {
+        showToast("Password reset requires Firebase configuration. Please contact support.", "info");
+      }
+    } catch (err) {
+      showToast(err.message || "Unable to send reset email.", "error");
+    }
   });
 }
 
 // ── Toggle Form Mode (Login vs Sign Up) ──
 function toggleForm() {
+  const signupGroups = document.querySelectorAll(".signup-only");
+
   if (isLogin) {
     // Switch to Sign Up
     title.innerText = "Create Account";
     if (subtitle) subtitle.innerText = "Join the CodeStart social learning community";
-    
-    emailGroup.style.display = "block";
-    setTimeout(() => (emailGroup.style.opacity = "1"), 10);
+
+    signupGroups.forEach(group => {
+      group.style.display = "block";
+      setTimeout(() => { group.style.opacity = "1"; }, 10);
+    });
+
     if (emailInput) emailInput.setAttribute("required", "true");
-    
+    if (fullnameInput) fullnameInput.setAttribute("required", "true");
     if (strengthWrap) strengthWrap.style.display = "block";
+
+    // Change username placeholder
+    usernameInput.placeholder = "Choose a Username";
+    passwordInput.autocomplete = "new-password";
 
     submitBtn.innerHTML = `Sign Up <i class="fa-solid fa-arrow-right"></i>`;
     toggleQuestion.innerText = "Already have an account?";
@@ -91,12 +142,18 @@ function toggleForm() {
     // Switch to Login
     title.innerText = "Welcome Back";
     if (subtitle) subtitle.innerText = "Login to continue your learning journey";
-    
-    emailGroup.style.opacity = "0";
-    setTimeout(() => (emailGroup.style.display = "none"), 300);
-    if (emailInput) emailInput.removeAttribute("required");
 
+    signupGroups.forEach(group => {
+      group.style.opacity = "0";
+      setTimeout(() => { group.style.display = "none"; }, 300);
+    });
+
+    if (emailInput) emailInput.removeAttribute("required");
+    if (fullnameInput) fullnameInput.removeAttribute("required");
     if (strengthWrap) strengthWrap.style.display = "none";
+
+    usernameInput.placeholder = "Username or Email";
+    passwordInput.autocomplete = "current-password";
 
     submitBtn.innerHTML = `Login <i class="fa-solid fa-arrow-right"></i>`;
     toggleQuestion.innerText = "Don't have an account?";
@@ -121,10 +178,13 @@ authForm.addEventListener("submit", async function (e) {
     localStorage.removeItem("codestart_remembered_user");
   }
 
+  // Prevent double submit
+  if (submitBtn.disabled) return;
+
   // Visual loading state
   const origBtnHtml = submitBtn.innerHTML;
   submitBtn.disabled = true;
-  submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Processing...`;
+  submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ${isLogin ? "Signing in..." : "Creating account..."}`;
 
   try {
     if (isLogin) {
@@ -137,18 +197,39 @@ authForm.addEventListener("submit", async function (e) {
       }, 700);
     } else {
       // ── Signup Flow ──
-      // Validate strength
+      // Validate
       if (password.length < 6) {
         throw new Error("Password must be at least 6 characters long.");
       }
 
-      const username = userOrEmail.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase() || ("user_" + Math.floor(Math.random()*1000));
-      const result = await window.CodeStart.signup(username, email || `${username}@codestart.dev`, password);
-      
-      showToast(`Account created! Let's set up your profile 🎉`, "success");
+      const username = userOrEmail.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase();
+      if (!username || username.length < 3) {
+        throw new Error("Username must be at least 3 characters (letters, numbers, underscores).");
+      }
+
+      if (!email || !email.includes("@")) {
+        throw new Error("Please enter a valid email address.");
+      }
+
+      const fullname = fullnameInput ? fullnameInput.value.trim() : username;
+      if (!fullname) {
+        throw new Error("Please enter your full name.");
+      }
+
+      const result = await window.CodeStart.signup({
+        username: username,
+        email: email,
+        password: password,
+        fullname: fullname,
+        age: ageInput ? ageInput.value : null,
+        level: levelSelect ? levelSelect.value : "Beginner",
+        language: languageSelect ? languageSelect.value : "General"
+      });
+
+      showToast(`Account created! Welcome to CodeStart, ${fullname}! 🎉`, "success");
 
       setTimeout(() => {
-        window.location.href = "profile.html";
+        window.location.href = "dashboard.html";
       }, 800);
     }
   } catch (err) {

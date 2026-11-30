@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Learn2code | Login & Signup</title>
+  <title>CodeStart | Login & Signup</title>
+  <meta name="description" content="Login or create an account on CodeStart to start your programming journey.">
 
   <!-- CSS -->
   <link rel="stylesheet" href="Login.css">
@@ -28,7 +29,7 @@
   <div class="bg-shape shape-2"></div>
   <div class="bg-shape shape-3"></div>
 
-  <!-- Header to go back to home -->
+  <!-- Header -->
   <header>
     <div class="header-container container">
       <div class="logo">
@@ -47,23 +48,59 @@
         <p class="subtitle text-center" id="formSubtitle">Login to continue your learning journey</p>
 
         <form id="authForm">
+          <!-- Login fields -->
           <div class="input-group">
             <i class="fa-regular fa-user"></i>
             <input type="text" id="username" placeholder="Username or Email" required autocomplete="username">
           </div>
 
+          <!-- Signup-only fields -->
           <div class="input-group signup-only" id="emailGroup">
             <i class="fa-regular fa-envelope"></i>
-            <input type="email" id="email" placeholder="Email Address (for real cloud auth)" autocomplete="email">
+            <input type="email" id="email" placeholder="Email Address" autocomplete="email">
           </div>
 
+          <div class="input-group signup-only" id="fullnameGroup">
+            <i class="fa-regular fa-id-card"></i>
+            <input type="text" id="fullname" placeholder="Full Name" autocomplete="name">
+          </div>
+
+          <div class="signup-extra-fields signup-only" id="extraFieldsGroup">
+            <div class="input-row">
+              <div class="input-group half">
+                <i class="fa-solid fa-cake-candles"></i>
+                <input type="number" id="age" placeholder="Age" min="10" max="120">
+              </div>
+              <div class="input-group half">
+                <i class="fa-solid fa-layer-group"></i>
+                <select id="level">
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+              </div>
+            </div>
+            <div class="input-group">
+              <i class="fa-solid fa-terminal"></i>
+              <select id="preferredLanguage">
+                <option value="General">Preferred Language</option>
+                <option value="C">C</option>
+                <option value="C++">C++</option>
+                <option value="Python">Python</option>
+                <option value="Java">Java</option>
+                <option value="JavaScript">JavaScript</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Password -->
           <div class="input-group">
             <i class="fa-solid fa-lock"></i>
             <input type="password" id="password" placeholder="Password" required autocomplete="current-password">
             <i class="fa-regular fa-eye toggle-password" id="togglePasswordBtn" title="Toggle password visibility"></i>
           </div>
 
-          <!-- Password strength meter for signup -->
+          <!-- Password strength meter (signup only) -->
           <div class="password-strength-wrap" id="passwordStrengthWrap">
             <div class="password-strength-track">
               <div class="password-strength-fill" id="passwordStrengthFill"></div>
@@ -74,13 +111,13 @@
             </div>
           </div>
 
-          <!-- Remember me row -->
+          <!-- Remember me & Forgot -->
           <div class="remember-row">
             <label class="remember-checkbox">
               <input type="checkbox" id="rememberMeCheckbox" checked>
               <span>Remember me</span>
             </label>
-            <a href="#" onclick="showToast('Password reset link sent to your registered email.', 'info'); return false;" style="color: #60a5fa; text-decoration: none; font-size: 13px;">Forgot?</a>
+            <a href="#" id="forgotPasswordLink" style="color: #60a5fa; text-decoration: none; font-size: 13px;">Forgot?</a>
           </div>
 
           <button type="submit" class="btn btn-primary" id="submitBtn">
@@ -99,10 +136,11 @@
   <!-- Toast Notification System -->
   <script src="toast.js"></script>
 
-  <!-- Firebase Compat CDN (Optional live connection) -->
+  <!-- Firebase Compat CDN -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 
   <!-- Firebase Configuration & Social Data Engine -->
   <script src="firebase-config.js"></script>
